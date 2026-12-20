@@ -1,0 +1,15 @@
+[project]
+name = "price-retrieval"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "ipykernel>=6.29",
+    "pandas>=2.2",
+    "scikit-learn>=1.10.0",
+]
+
+[project.optional-dependencies]
+bert = [
+    "torch>=2.6",
+    "transformers>=4.50",
+]
