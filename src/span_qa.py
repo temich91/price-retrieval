@@ -91,6 +91,7 @@ def _build_dialogue_example(
 
 
 def _tokenize_examples(tokenizer: Any, examples: list[dict[str, Any]], max_length: int) -> list[dict[str, Any]]:
+    """Tokenize dialogues, mask buyer-only tokens, and map character targets to token indices."""
     encoded_list = []
     texts = [ex["text"] for ex in examples]
     enc = tokenizer(
@@ -178,6 +179,7 @@ def _predict_spans_and_candidates(
     device: Any,
     max_span_tokens: int = 16,
 ) -> tuple[list[dict[str, Any]], pd.DataFrame]:
+    """Decode best buyer span per dialogue and score all regex candidates for stacking."""
     import torch
     from torch.utils.data import DataLoader
     from transformers import DataCollatorWithPadding

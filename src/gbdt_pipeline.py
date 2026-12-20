@@ -52,6 +52,7 @@ _RE_CURRENCY = re.compile(r"(?:₽|руб|р\.?|доллар|евро|\$|€)", 
 
 
 def _logit(p: np.ndarray) -> np.ndarray:
+    """Convert probabilities to clipped log-odds for linear/tree combination."""
     c = np.clip(p, 1e-6, 1.0 - 1e-6)
     return np.log(c / (1.0 - c))
 
@@ -197,6 +198,7 @@ def _extract_dialogue_rows(frame: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def _make_linear_pipeline(field: str, word_max: int, char_max: int, C: float = 2.0) -> tuple[Any, Any]:
+    """Create a TF-IDF vectorizer + balanced LogisticRegression pair for one text view."""
     if char_max > 0:
         vec = FeatureUnion([
             ("w", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=word_max, sublinear_tf=True)),
@@ -216,6 +218,7 @@ def _fit_predict_oof_linear(
     y_train: np.ndarray,
     n_splits: int = 5,
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray], list[dict[str, Any]]]:
+    """Train 5-fold GroupKFold linear models so GBDT receives leak-free OOF probabilities."""
     gkf = GroupKFold(n_splits=n_splits)
     specs = [
         ("lin_ctx", "text_ctx", 60_000, 90_000, 2.0),
@@ -247,6 +250,7 @@ def _fit_predict_oof_linear(
 
 
 def _build_gbdt_matrix(rows: list[dict[str, Any]], lin_preds: dict[str, np.ndarray]) -> tuple[np.ndarray, list[str]]:
+    """Assemble tabular matrix combining distractor flags, dialogue aggregates, and OOF linear logits."""
     df = pd.DataFrame([r["features"] for r in rows])
     df["chat_id"] = [r["chat_id"] for r in rows]
     for name, arr in lin_preds.items():
@@ -277,6 +281,7 @@ def _select_and_calibrate(
     thresholds: dict[str, float] | None = None,
     select_margin: float = 0.0,
 ) -> tuple[dict[str, str], dict[str, float]]:
+    """Pick the highest-value candidate within `select_margin` of max prob and apply vertical thresholds."""
     by_id: dict[str, list[tuple[float, float, str]]] = {}
     for r, p in zip(rows, probs):
         by_id.setdefault(r["chat_id"], []).append((float(p), float(r["numeric_value"]), r["candidate"]))
